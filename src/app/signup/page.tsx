@@ -1,27 +1,50 @@
 "use client";
 
+import { useState } from "react";
 import Layout from "@/components/layout";
-// import { supabase } from "@/lib/supabaseClient";
+import { supabase } from "@/lib/supabaseClient";
 import { Mail, Lock, User } from "lucide-react";
-// import { signIn } from "next-auth/react";
 
 export default function SignupPage() {
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
-  // const createAccount = (e: any) => {
-  //   e.preventDefault()
-  //   console.log("create account")
-  //   supabase.auth.signUp({
-  //     email: "jeff@gmail.com",
-  //     password: "1234567",
-  //   })
-  // }
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+    setLoading(true);
+
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: fullName }, // save extra field
+          emailRedirectTo: `${window.location.origin}/login`, // after verification
+        },
+      });
+
+      if (error) {
+        setError(error.message);
+      } else {
+        setSuccess("Check your email for the confirmation link.");
+      }
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <Layout>
       <div className="flex justify-center items-center min-h-[85vh] px-6 bg-gradient-to-br from-red-50 via-white to-red-100">
         <div className="bg-white shadow-2xl rounded-2xl p-10 w-full max-w-md border border-red-100">
-          
-          {/* Title */}
           <h1 className="text-4xl font-extrabold text-center text-red-600 mb-2">
             Join Us
           </h1>
@@ -30,14 +53,16 @@ export default function SignupPage() {
             <span className="font-semibold text-gray-700">SickleCell Chatbot</span>
           </p>
 
-          {/* Form */}
-          <form className="space-y-5">
+          <form className="space-y-5" onSubmit={handleSignup}>
             {/* Full Name */}
             <div className="relative">
               <User className="absolute left-3 top-3 text-gray-400" size={20} />
               <input
                 type="text"
                 placeholder="Full Name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
                 className="w-full p-3 pl-10 border rounded-lg focus:ring-2 focus:ring-red-500 focus:outline-none"
               />
             </div>
@@ -48,6 +73,9 @@ export default function SignupPage() {
               <input
                 type="email"
                 placeholder="Email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
                 className="w-full p-3 pl-10 border rounded-lg focus:ring-2 focus:ring-red-500 focus:outline-none"
               />
             </div>
@@ -58,6 +86,9 @@ export default function SignupPage() {
               <input
                 type="password"
                 placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
                 className="w-full p-3 pl-10 border rounded-lg focus:ring-2 focus:ring-red-500 focus:outline-none"
               />
             </div>
@@ -65,11 +96,16 @@ export default function SignupPage() {
             {/* Sign Up Button */}
             <button
               type="submit"
-              className="w-full bg-red-600 text-white p-3 rounded-lg hover:bg-red-700 transition font-semibold shadow-md"
+              disabled={loading}
+              className="w-full bg-red-600 text-white p-3 rounded-lg hover:bg-red-700 transition font-semibold shadow-md disabled:opacity-50"
             >
-              Sign Up
+              {loading ? "Creating Account..." : "Sign Up"}
             </button>
           </form>
+
+          {/* Error / Success Messages */}
+          {error && <p className="text-red-600 text-sm mt-4">{error}</p>}
+          {success && <p className="text-green-600 text-sm mt-4">{success}</p>}
 
           {/* Divider */}
           <div className="flex items-center my-6">
@@ -82,7 +118,7 @@ export default function SignupPage() {
           <div className="flex gap-3">
             <button
               type="button"
-              // onClick={() => signIn("google", { callbackUrl: "/" })}
+              onClick={() => supabase.auth.signInWithOAuth({ provider: "google" })}
               className="flex-1 border border-gray-300 py-2 rounded-lg flex items-center justify-center gap-2 hover:bg-gray-50 transition shadow-sm"
             >
               <img src="/google-icon.svg" alt="Google" className="w-5 h-5" />
@@ -104,6 +140,11 @@ export default function SignupPage() {
     </Layout>
   );
 }
+
+
+
+
+
 
 
 
